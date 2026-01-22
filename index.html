@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Stripe Demo - 课堂演示</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; }
+    h1 { color: #635bff; }
+    .section { background: #f6f9fc; border-radius: 8px; padding: 20px; margin: 20px 0; }
+    button { background: #635bff; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 16px; margin: 5px; }
+    button:hover { background: #4b45c6; }
+    button.secondary { background: #0a2540; }
+    .events { background: #0a2540; color: #adbdcc; padding: 15px; border-radius: 8px; font-family: monospace; max-height: 300px; overflow-y: auto; }
+    .event { margin: 10px 0; padding: 10px; background: #1a3550; border-radius: 4px; }
+    .event-type { color: #635bff; font-weight: bold; }
+    .status { padding: 5px 10px; border-radius: 4px; display: inline-block; margin: 10px 0; }
+    .status.active { background: #d4edda; color: #155724; }
+    input { padding: 10px; margin: 5px; border: 1px solid #ccc; border-radius: 4px; width: 300px; }
+  </style>
+</head>
+<body>
+  <h1>🎓 Stripe Demo - 课堂演示</h1>
+  
+  <div class="section">
+    <h2>1️⃣ 一次性支付 (Checkout)</h2>
+    <p>创建一个 $12.34 的一次性支付</p>
+    <button onclick="checkout()">💳 Pay $12.34</button>
+  </div>
+
+  <div class="section">
+    <h2>2️⃣ 订阅开通 (Subscription)</h2>
+    <p>选择一个订阅计划</p>
+    <button onclick="subscribe('PRO')">🚀 Subscribe PRO ($9.99/mo)</button>
+    <button onclick="subscribe('PLUS')">⭐ Subscribe PLUS ($19.99/mo)</button>
+  </div>
+
+  <div class="section">
+    <h2>3️⃣ 订阅升级 (Change Plan)</h2>
+    <p>升级/降级现有订阅（需要先订阅）</p>
+    <input type="text" id="subId" placeholder="Subscription ID (sub_xxx)">
+    <br>
+    <button onclick="changePlan('PLUS')" class="secondary">⬆️ Upgrade to PLUS</button>
+    <button onclick="changePlan('PRO')" class="secondary">⬇️ Downgrade to PRO</button>
+    <button onclick="loadLastSub()" class="secondary">🔄 Load Last Subscription</button>
+    <div id="subStatus"></div>
+  </div>
+
+  <div class="section">
+    <h2>4️⃣ Webhook Events 实时日志</h2>
+    <button onclick="refreshEvents()">🔄 Refresh Events</button>
+    <button onclick="clearEvents()" class="secondary">🗑️ Clear</button>
+    <div class="events" id="events">等待 Webhook 事件...</div>
+  </div>
+
+  <script>
+    async function checkout() {
+      const res = await fetch('/api/create-checkout-session', { method: 'POST' });
+      const data = await res.json();
+      window.location.href = data.url;
+    }
+
+    async function subscribe(plan) {
+      const res = await fetch('/api/create-subscription-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan })
+      });
+      const data = await res.json();
+      window.location.href = data.url;
+    }
+
+    async function changePlan(targetPlan) {
+      const subscriptionId = document.getElementById('subId').value;
+      if (!subscriptionId) {
+        alert('请输入 Subscription ID！可以点击 "Load Last Subscription" 获取');
+        return;
+      }
+      const res = await fetch('/api/change-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscriptionId, targetPlan })
+      });
+      const data = await res.json();
+      document.getElementById('subStatus').innerHTML = 
+        '<div class="status active">✅ Plan changed! Status: ' + data.status + '</div>';
+      refreshEvents();
+    }
+
+    async function loadLastSub() {
+      const res = await fetch('/api/demo-data');
+      const data = await res.json();
+      if (data.lastSubscriptionId) {
+        document.getElementById('subId').value = data.lastSubscriptionId;
+        document.getElementById('subStatus').innerHTML = 
+          '<div class="status active">✅ Loaded: ' + data.lastSubscriptionId + '</div>';
+      } else {
+        alert('还没有订阅记录，请先创建一个订阅！');
+      }
+    }
+
+    async function refreshEvents() {
+      const res = await fetch('/api/webhook-events');
+      const data = await res.json();
+      const container = document.getElementById('events');
+      if (data.events.length === 0) {
+        container.innerHTML = '等待 Webhook 事件...';
+        return;
+      }
+      container.innerHTML = data.events.map(e => 
+        '<div class="event"><span class="event-type">' + e.type + '</span><br>' + 
+        '<small>' + e.time + '</small><br>' +
+        '<pre>' + JSON.stringify(e.data, null, 2) + '</pre></div>'
+      ).join('');
+    }
+
+    async function clearEvents() {
+      await fetch('/api/clear-events', { method: 'POST' });
+      document.getElementById('events').innerHTML = '等待 Webhook 事件...';
+    }
+
+    // 每 3 秒自动刷新事件
+    setInterval(refreshEvents, 3000);
+    refreshEvents();
+  </script>
+</body>
+</html>
