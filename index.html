@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Stripe Demo - 课堂演示</title>
+  <title>Stripe Demo - Classroom Demo</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; }
     h1 { color: #635bff; }
@@ -18,24 +18,24 @@
   </style>
 </head>
 <body>
-  <h1>🎓 Stripe Demo - 课堂演示</h1>
+  <h1>🎓 Stripe Demo - Classroom Demo</h1>
   
   <div class="section">
-    <h2>1️⃣ 一次性支付 (Checkout)</h2>
-    <p>创建一个 $12.34 的一次性支付</p>
+    <h2>1️⃣ One-time Payment (Checkout)</h2>
+    <p>Create a one-time payment of $12.34</p>
     <button onclick="checkout()">💳 Pay $12.34</button>
   </div>
 
   <div class="section">
-    <h2>2️⃣ 订阅开通 (Subscription)</h2>
-    <p>选择一个订阅计划</p>
+    <h2>2️⃣ Subscribe (Subscription)</h2>
+    <p>Choose a subscription plan</p>
     <button onclick="subscribe('PRO')">🚀 Subscribe PRO ($9.99/mo)</button>
     <button onclick="subscribe('PLUS')">⭐ Subscribe PLUS ($19.99/mo)</button>
   </div>
 
   <div class="section">
-    <h2>3️⃣ 订阅升级 (Change Plan)</h2>
-    <p>升级/降级现有订阅（需要先订阅）</p>
+    <h2>3️⃣ Change Plan (Upgrade/Downgrade)</h2>
+    <p>Upgrade or downgrade an existing subscription (must subscribe first)</p>
     <input type="text" id="subId" placeholder="Subscription ID (sub_xxx)">
     <br>
     <button onclick="changePlan('PLUS')" class="secondary">⬆️ Upgrade to PLUS</button>
@@ -45,10 +45,10 @@
   </div>
 
   <div class="section">
-    <h2>4️⃣ Webhook Events 实时日志</h2>
+    <h2>4️⃣ Webhook Events Live Log</h2>
     <button onclick="refreshEvents()">🔄 Refresh Events</button>
     <button onclick="clearEvents()" class="secondary">🗑️ Clear</button>
-    <div class="events" id="events">等待 Webhook 事件...</div>
+    <div class="events" id="events">Waiting for webhook events...</div>
   </div>
 
   <script>
@@ -71,7 +71,7 @@
     async function changePlan(targetPlan) {
       const subscriptionId = document.getElementById('subId').value;
       if (!subscriptionId) {
-        alert('请输入 Subscription ID！可以点击 "Load Last Subscription" 获取');
+        alert('Please enter a Subscription ID. Click "Load Last Subscription" to retrieve it.');
         return;
       }
       const res = await fetch('/api/change-plan', {
@@ -93,7 +93,7 @@
         document.getElementById('subStatus').innerHTML = 
           '<div class="status active">✅ Loaded: ' + data.lastSubscriptionId + '</div>';
       } else {
-        alert('还没有订阅记录，请先创建一个订阅！');
+        alert('No subscription found. Please create a subscription first!');
       }
     }
 
@@ -102,7 +102,7 @@
       const data = await res.json();
       const container = document.getElementById('events');
       if (data.events.length === 0) {
-        container.innerHTML = '等待 Webhook 事件...';
+        container.innerHTML = 'Waiting for webhook events...';
         return;
       }
       container.innerHTML = data.events.map(e => 
@@ -114,10 +114,10 @@
 
     async function clearEvents() {
       await fetch('/api/clear-events', { method: 'POST' });
-      document.getElementById('events').innerHTML = '等待 Webhook 事件...';
+      document.getElementById('events').innerHTML = 'Waiting for webhook events...';
     }
 
-    // 每 3 秒自动刷新事件
+    // Auto-refresh events every 3 seconds
     setInterval(refreshEvents, 3000);
     refreshEvents();
   </script>

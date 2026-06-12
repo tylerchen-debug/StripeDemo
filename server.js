@@ -1,6 +1,6 @@
-// 优先加载 .env.local，如果不存在则加载 .env
+// Load .env.local first; fall back to .env without overwriting existing variables
 require("dotenv").config({ path: ".env.local" });
-require("dotenv").config(); // .env 作为后备，不会覆盖已存在的变量
+require("dotenv").config(); // .env as fallback, will not overwrite existing variables
 
 const express = require("express");
 const bodyParser = require("body-parser");
@@ -11,26 +11,26 @@ const path = require("path");
 const app = express();
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
-// 存储演示数据（课堂演示用，生产环境请用数据库）
+// Store demo data (for classroom demo only; use a database in production)
 let demoData = {
   lastSubscriptionId: null,
   lastCustomerId: null,
   webhookEvents: [],
 };
 
-// 1) 普通 JSON API（创建 checkout session 用）
+// 1) Standard JSON middleware (for checkout session creation)
 app.use("/api", express.json());
 
-// 2) 静态页面
+// 2) Static page
 app.get("/", (_, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
 /**
- * A) 一次性支付：创建 checkout session
+ * A) One-time payment: create a checkout session
  */
 app.post("/api/create-checkout-session", async (req, res) => {
-  // 演示用：写死一个 $12.34 的 line item
+  // Demo: hardcoded $12.34 line item
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     line_items: [
@@ -52,7 +52,7 @@ app.post("/api/create-checkout-session", async (req, res) => {
 });
 
 /**
- * B) 订阅：创建 subscription checkout session
+ * B) Subscription: create a subscription checkout session
  */
 app.post("/api/create-subscription-session", async (req, res) => {
   const { plan } = req.body; // "PRO" or "PLUS"
@@ -71,15 +71,15 @@ app.post("/api/create-subscription-session", async (req, res) => {
 });
 
 /**
- * C) 订阅升级：更新 subscription price（proration 默认会算）
- * 课堂演示建议：先在 webhook 里打印 subscription_id，再复制回来调用这个接口
+ * C) Change plan: update subscription price (proration calculated automatically)
+ * Classroom tip: print the subscription_id in the webhook, then copy it here
  */
 app.post("/api/change-plan", async (req, res) => {
   const { subscriptionId, targetPlan } = req.body;
   const newPrice =
     targetPlan === "PLUS" ? process.env.PRICE_PLUS : process.env.PRICE_PRO;
 
-  // 读取 subscription 当前 items
+  // Retrieve current subscription items
   const sub = await stripe.subscriptions.retrieve(subscriptionId);
   const itemId = sub.items.data[0].id;
 
@@ -92,7 +92,7 @@ app.post("/api/change-plan", async (req, res) => {
 });
 
 /**
- * Webhook：一定要 raw body
+ * Webhook: must use raw body
  */
 app.post(
   "/webhook",
@@ -102,7 +102,7 @@ app.post(
     let event;
     
     try {
-      // 如果配置了 STRIPE_WEBHOOK_SECRET，则验证签名
+      // Verify signature if STRIPE_WEBHOOK_SECRET is configured
       if (process.env.STRIPE_WEBHOOK_SECRET) {
         event = stripe.webhooks.constructEvent(
           req.body,
@@ -110,7 +110,7 @@ app.post(
           process.env.STRIPE_WEBHOOK_SECRET
         );
       } else {
-        // 演示模式：不验签，直接解析
+        // Demo mode: skip signature verification, parse directly
         event = JSON.parse(req.body.toString());
       }
     } catch (err) {
@@ -122,7 +122,7 @@ app.post(
     console.log(`🔔 Webhook received: ${event.type}`);
     console.log(`   Event ID: ${event.id}`);
     
-    // 提取关键信息用于演示
+    // Extract key fields for demo display
     let keyData = {};
     
     switch (event.type) {
@@ -136,7 +136,7 @@ app.post(
           amount_total: session.amount_total,
           metadata: session.metadata,
         };
-        // 保存订阅 ID 供演示使用
+        // Save subscription ID for demo use
         if (session.subscription) {
           demoData.lastSubscriptionId = session.subscription;
           demoData.lastCustomerId = session.customer;
@@ -220,13 +220,13 @@ app.post(
         console.log("   📦 Event data:", JSON.stringify(event.data.object, null, 2).substring(0, 500));
     }
 
-    // 保存事件用于前端显示
+    // Save event for frontend display
     demoData.webhookEvents.unshift({
       type: event.type,
       time: new Date().toLocaleTimeString(),
       data: keyData,
     });
-    // 只保留最近 20 条
+    // Keep only the latest 20 events
     if (demoData.webhookEvents.length > 20) {
       demoData.webhookEvents = demoData.webhookEvents.slice(0, 20);
     }
@@ -237,17 +237,17 @@ app.post(
   }
 );
 
-// 获取演示数据
+// Get demo data
 app.get("/api/demo-data", (req, res) => {
   res.json(demoData);
 });
 
-// 获取 webhook 事件列表
+// Get webhook event list
 app.get("/api/webhook-events", (req, res) => {
   res.json({ events: demoData.webhookEvents });
 });
 
-// 清空事件
+// Clear events
 app.post("/api/clear-events", (req, res) => {
   demoData.webhookEvents = [];
   res.json({ cleared: true });

@@ -1,97 +1,97 @@
-# 🎓 Stripe Demo - 课堂演示
+# 🎓 Stripe Demo - Classroom Demo
 
-这是一个用于课堂演示 Stripe 支付集成的项目，包含：
+A project for demonstrating Stripe payment integration in class, including:
 
-1. **一次性支付 (Checkout)** - 使用 Stripe Checkout 完成 $12.34 的支付
-2. **订阅开通 (Subscription)** - 创建 PRO ($9.99/月) 或 PLUS ($19.99/月) 订阅
-3. **订阅升级 (Change Plan)** - 升级/降级现有订阅（自动计算 proration）
-4. **Webhook 实时日志** - 查看 Stripe 发送的所有事件
+1. **One-time Payment (Checkout)** - Use Stripe Checkout to process a $12.34 payment
+2. **Subscription** - Create a PRO ($9.99/mo) or PLUS ($19.99/mo) subscription
+3. **Change Plan** - Upgrade or downgrade an existing subscription (proration calculated automatically)
+4. **Webhook Live Log** - View all events sent by Stripe in real time
 
 ---
 
-## 🚀 快速开始
+## 🚀 Quick Start
 
-### 1. 安装依赖
+### 1. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 2. 配置 Stripe (Sandbox/Test Mode)
+### 2. Configure Stripe (Sandbox/Test Mode)
 
-#### 获取 API Keys
-1. 登录 [Stripe Dashboard](https://dashboard.stripe.com/test/apikeys)
-2. 确保切换到 **Test mode** (右上角开关)
-3. 复制 **Secret key** (sk_test_xxx)
+#### Get API Keys
+1. Log in to the [Stripe Dashboard](https://dashboard.stripe.com/test/apikeys)
+2. Make sure you are in **Test mode** (toggle in the top-right corner)
+3. Copy your **Secret key** (sk_test_xxx)
 
-#### 创建订阅产品和价格
-1. 进入 [Products](https://dashboard.stripe.com/test/products)
-2. 点击 **Add product**
-3. 创建两个订阅产品：
+#### Create Subscription Products and Prices
+1. Go to [Products](https://dashboard.stripe.com/test/products)
+2. Click **Add product**
+3. Create two subscription products:
 
 **PRO Plan:**
 - Name: `PRO Plan`
 - Price: `$9.99` / month (recurring)
-- 创建后复制 Price ID (price_xxx)
+- Copy the Price ID after creation (price_xxx)
 
 **PLUS Plan:**
-- Name: `PLUS Plan`  
+- Name: `PLUS Plan`
 - Price: `$19.99` / month (recurring)
-- 创建后复制 Price ID (price_yyy)
+- Copy the Price ID after creation (price_yyy)
 
-#### 更新 .env 文件
+#### Update the .env File
 
 ```env
-STRIPE_SECRET_KEY=sk_test_你的密钥
-STRIPE_WEBHOOK_SECRET=   # 先留空，下一步配置
+STRIPE_SECRET_KEY=sk_test_your_key
+STRIPE_WEBHOOK_SECRET=   # Leave blank for now; configure in the next step
 DOMAIN=http://localhost:4242
-PRICE_PRO=price_xxx      # PRO 的 Price ID
-PRICE_PLUS=price_yyy     # PLUS 的 Price ID
+PRICE_PRO=price_xxx      # Price ID for PRO
+PRICE_PLUS=price_yyy     # Price ID for PLUS
 ```
 
-### 3. 启动服务器
+### 3. Start the Server
 
 ```bash
 npm start
 ```
 
-服务器运行在 http://localhost:4242
+Server runs at http://localhost:4242
 
-### 4. 配置 Webhook (本地测试)
+### 4. Configure Webhook (Local Testing)
 
-打开新终端，运行 Stripe CLI：
+Open a new terminal and run the Stripe CLI:
 
 ```bash
-# 安装 Stripe CLI (如果没有)
+# Install Stripe CLI (if not already installed)
 brew install stripe/stripe-cli/stripe
 
-# 登录
+# Log in
 stripe login
 
-# 转发 webhook 到本地
+# Forward webhooks to local server
 stripe listen --forward-to localhost:4242/webhook
 ```
 
-复制显示的 webhook signing secret (whsec_xxx) 到 `.env` 的 `STRIPE_WEBHOOK_SECRET`
+Copy the displayed webhook signing secret (whsec_xxx) into `STRIPE_WEBHOOK_SECRET` in your `.env` file.
 
 ---
 
-## 📱 演示流程
+## 📱 Demo Walkthrough
 
-### 流程一：一次性支付
+### Flow 1: One-time Payment
 
-1. 打开 http://localhost:4242
-2. 点击 **"💳 Pay $12.34"**
-3. 使用测试卡完成支付
-4. 观察 Webhook 事件日志
+1. Open http://localhost:4242
+2. Click **"💳 Pay $12.34"**
+3. Complete the payment using a test card
+4. Observe the webhook event log
 
-### 流程二：订阅开通 + 升级
+### Flow 2: Subscribe + Upgrade
 
-1. 点击 **"🚀 Subscribe PRO"** 创建 PRO 订阅
-2. 使用测试卡完成支付
-3. 点击 **"🔄 Load Last Subscription"** 加载订阅 ID
-4. 点击 **"⬆️ Upgrade to PLUS"** 升级到 PLUS
-5. 观察 Webhook 事件：
+1. Click **"🚀 Subscribe PRO"** to create a PRO subscription
+2. Complete the payment using a test card
+3. Click **"🔄 Load Last Subscription"** to load the subscription ID
+4. Click **"⬆️ Upgrade to PLUS"** to upgrade
+5. Observe the webhook events:
    - `checkout.session.completed`
    - `customer.subscription.created`
    - `customer.subscription.updated`
@@ -99,31 +99,31 @@ stripe listen --forward-to localhost:4242/webhook
 
 ---
 
-## 💳 测试卡号
+## 💳 Test Card Numbers
 
-| 卡号 | 场景 |
-|------|------|
-| `4242 4242 4242 4242` | 成功支付 |
-| `4000 0000 0000 3220` | 3D Secure 验证 |
-| `4000 0000 0000 9995` | 支付失败 |
+| Card Number | Scenario |
+|-------------|----------|
+| `4242 4242 4242 4242` | Successful payment |
+| `4000 0000 0000 3220` | 3D Secure authentication |
+| `4000 0000 0000 9995` | Payment failure |
 
-其他信息随意填写：
-- 有效期：任意未来日期
-- CVC：任意 3 位数
-- 邮编：任意 5 位数
+Other fields can be anything:
+- Expiry: any future date
+- CVC: any 3 digits
+- ZIP: any 5 digits
 
 ---
 
-## 🔔 关键 Webhook 事件
+## 🔔 Key Webhook Events
 
-| 事件 | 说明 |
-|------|------|
-| `checkout.session.completed` | 结账完成，可以发放商品/开通服务 |
-| `customer.subscription.created` | 新订阅创建 |
-| `customer.subscription.updated` | 订阅更新（升级/降级/取消） |
-| `invoice.paid` | 发票支付成功 |
-| `invoice.payment_succeeded` | 发票付款成功（包含账单原因、金额等详情） |
-| `payment_intent.succeeded` | 支付意图成功（一次性支付） |
+| Event | Description |
+|-------|-------------|
+| `checkout.session.completed` | Checkout complete — grant access or fulfill order |
+| `customer.subscription.created` | New subscription created |
+| `customer.subscription.updated` | Subscription updated (upgrade/downgrade/cancel) |
+| `invoice.paid` | Invoice paid successfully |
+| `invoice.payment_succeeded` | Payment succeeded (includes billing reason, amount, etc.) |
+| `payment_intent.succeeded` | Payment intent succeeded (one-time payment) |
 
 ---
 
