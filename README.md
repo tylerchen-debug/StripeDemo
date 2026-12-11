@@ -69,7 +69,7 @@ brew install stripe/stripe-cli/stripe
 stripe login
 
 # Forward webhooks to local server
-stripe listen --forward-to localhost:4242/webhook
+stripe listen --all-snapshot --forward-to localhost:4242/webhook
 ```
 
 Copy the displayed webhook signing secret (whsec_xxx) into `STRIPE_WEBHOOK_SECRET` in your `.env` file.
